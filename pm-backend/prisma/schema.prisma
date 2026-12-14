@@ -17,7 +17,7 @@ datasource db {
 model User {
   id  Int @default(autoincrement()) @unique
   name  String
-  email String
+  email String @unique
   password  String
   zaps Zap[]
 }
@@ -29,6 +29,7 @@ model Zap {
   action  Action[]
   zapRuns ZapRun[]
   userId  Int
+  createdAt DateTime @default(now())
   user    User @relation(fields:[userId], references: [id])
 }
 
