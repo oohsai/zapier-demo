@@ -33,7 +33,7 @@ export function parse(text: any, values: any, startDelimiter = "{", endDelimiter
                     resolvedValue = "";
                     break;
                 }
-                resolvedValue = resolvedValue[key];
+                resolvedValue = Object.prototype.hasOwnProperty.call(resolvedValue, key) ? resolvedValue[key] : undefined;
             }
         } catch (error) {
             resolvedValue = "";

@@ -1,107 +1,93 @@
 import { PrismaClient } from "@prisma/client";
-import { JsonObject } from "@prisma/client/runtime/library";
 import { Kafka } from "kafkajs";
-import { parse } from "./parser";
+import { runAction } from "./actions";
 
 const client = new PrismaClient();
 
 const TOPIC_NAME = "zap-events";
 
 const kafka = new Kafka({
-    clientId:'outbox-processor',
-    brokers:['localhost:9092']
+    clientId: "worker",
+    brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(",")
 });
 
 
 async function main() {
-    const consumer = kafka.consumer({groupId:"main-worker"});
+    const admin = kafka.admin();
+    await admin.connect();
+    await admin.createTopics({ topics: [{ topic: TOPIC_NAME }], waitForLeaders: true });
+    await admin.disconnect();
+
+    const consumer = kafka.consumer({ groupId: "main-worker" });
     await consumer.connect();
 
     const producer = kafka.producer();
     await producer.connect();
 
-    await consumer.subscribe({topic:"zap-events", fromBeginning: false})
+    await consumer.subscribe({ topic: TOPIC_NAME, fromBeginning: true });
+
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+        process.once(signal, async () => {
+            await consumer.disconnect();
+            await producer.disconnect();
+            await client.$disconnect();
+            process.exit(0);
+        });
+    }
 
     await consumer.run({
         autoCommit: false,
-        eachMessage: async ({ topic, partition, message }) => {
-        console.log({
-            partition,
-            offset: message.offset,
-            value: message.value?.toString(),
-        })
-
-        if(!message.value?.toString()) {
-            return;
-        }
-
-        const parsedValue = JSON.parse(message.value?.toString());
-        const zapRunId = parsedValue.zapRunId;
-        const stage = parsedValue.stage;
-
-        const zapRunDetails = await client.zapRun.findFirst({
-            where: {
-                id:zapRunId
-            }, include : {
-                zap: {
-                    include : {
-                        action : {
-                            include : {
-                                type: true
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        const currentAction = zapRunDetails?.zap.action.find( x => x.sortingOrder === stage);
-
-        if (!currentAction) {
-            console.log("Current action not found");
-            return;
-        }
-
-        const zapRunMetadata = zapRunDetails?.metadata;
-
-        if (currentAction.type.id === "email") {
-          const body = parse((currentAction.metadata as JsonObject)?.body as string, zapRunMetadata);
-          const to = parse((currentAction.metadata as JsonObject)?.email as string, zapRunMetadata);
-          console.log(`Sending out email to ${to} body is ${body}`)
-        }
-
-        if (currentAction.type.id === "send-sol") {
-
-          const amount = parse((currentAction.metadata as JsonObject)?.amount as string, zapRunMetadata);
-          const address = parse((currentAction.metadata as JsonObject)?.address as string, zapRunMetadata);
-          console.log(`Sending out SOL of ${amount} to address ${address}`);
-        }
-
-        // message is not acknowledged
-        await new Promise(r => setTimeout(r,5000));
-
-
-        const zapId = message.value?.toString();
-        const lastStage = (zapRunDetails?.zap.action?.length || 1) - 1;
-        if(lastStage !== stage){
-            await producer.send({
+        eachMessage: async ({ partition, message, heartbeat }) => {
+            const commit = () => consumer.commitOffsets([{
                 topic: TOPIC_NAME,
-                messages: [{
-                    value: JSON.stringify({
-                        stage : stage + 1,
-                        zapRunId
-                    })
-                }]
-            })
-        }
+                partition,
+                offset: (BigInt(message.offset) + BigInt(1)).toString()
+            }]);
 
-        await consumer.commitOffsets([{
-            topic:TOPIC_NAME,
-            partition: partition,
-            offset: (parseInt(message.offset) + 1).toString()
-        }])
+            let zapRunId: string, stage: number;
+            try {
+                ({ zapRunId, stage } = JSON.parse(message.value?.toString() ?? ""));
+                if (typeof zapRunId !== "string" || !Number.isInteger(stage)) throw new Error("Bad fields");
+            } catch {
+                console.error(`Skipped an invalid message at offset ${message.offset}`);
+                return commit();
+            }
+
+            const run = await client.zapRun.findUnique({
+                where: { id: zapRunId },
+                include: { zap: { include: { action: true } } }
+            });
+            const action = run?.zap.action.find(x => x.sortingOrder === stage);
+            if (!run || !action) {
+                console.error(`No action for run ${zapRunId} at stage ${stage}`);
+                return commit();
+            }
+
+            const beat = setInterval(() => heartbeat().catch(() => {}), 3000);
+            try {
+                await runAction(action.actionId, action.metadata, run.metadata);
+                console.log(`Run ${zapRunId} stage ${stage} (${action.actionId}) is complete`);
+            } catch (e) {
+                // No automatic retry: a retry can send the same email or money twice.
+                console.error(`Run ${zapRunId} stopped at stage ${stage} (${action.actionId}):`, e);
+                return commit();
+            } finally {
+                clearInterval(beat);
+            }
+
+            if (run.zap.action.some(x => x.sortingOrder === stage + 1)) {
+                await producer.send({
+                    topic: TOPIC_NAME,
+                    messages: [{ key: zapRunId, value: JSON.stringify({ zapRunId, stage: stage + 1 }) }]
+                });
+            }
+
+            await commit();
         },
-    })
+    });
 }
 
-main()
+main().catch(e => {
+    console.error(e);
+    process.exit(1);
+});

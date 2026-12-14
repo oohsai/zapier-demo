@@ -1,9 +1,12 @@
 {
   "name": "worker",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
-    "start": "tsc -b && node dist/index.js"
+    "build": "prisma generate && tsc -b",
+    "start": "node dist/index.js",
+    "dev": "tsc -b && node dist/index.js",
+    "test": "tsc -b && node --test dist/actions.test.js"
   },
   "keywords": [],
   "author": "",
@@ -11,10 +14,16 @@
   "description": "",
   "dependencies": {
     "@prisma/client": "^5.20.0",
+    "@solana/web3.js": "^1.99.0",
     "@types/kafkajs": "^1.8.2",
-    "kafkajs": "^2.2.4"
+    "kafkajs": "^2.2.4",
+    "nodemailer": "^10.6.7"
   },
   "devDependencies": {
-    "prisma": "^5.20.0"
-  }
+    "@types/node": "^24.19.5",
+    "@types/nodemailer": "^8.0.2",
+    "prisma": "^5.20.0",
+    "typescript": "~5.9"
+  },
+  "private": true
 }
