@@ -1,6 +1,14 @@
-# zapier-demo
+# Hookline
 
 A small automation app. A webhook starts a zap, and the zap runs actions in order.
+It uses Next.js, Express, PostgreSQL, Kafka and Docker.
+
+```
+webhook -> hooks -> PostgreSQL outbox -> outbox-processor -> Kafka -> worker -> email / SOL
+```
+
+![Home page](docs/home.png)
+![Dashboard](docs/dashboard.png)
 
 | Directory | Function | Port |
 | --- | --- | --- |
@@ -34,11 +42,10 @@ The four `prisma/schema.prisma` files must be identical. Add migrations in `pm-b
 ## Before public deployment
 
 - Put a TLS proxy in front of ports 3000, 3001 and 3002.
-- Add rate limits at the proxy, in particular for signup, signin and webhooks.
+- Set `TRUST_PROXY=1` behind one proxy, so that rate limits count each client.
 - Signup is open and emails are not verified. Each user can send email through your SMTP account and use your devnet wallet.
 - A webhook URL is its only credential. Keep it secret.
 - Run one `outbox-processor` instance. Delivery is at-least-once, so an action can run twice after a crash.
-- Replace the Zapier name, text and media with your own.
 
 ## Upgrade from 0.1.0
 

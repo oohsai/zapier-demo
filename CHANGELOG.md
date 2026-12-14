@@ -9,6 +9,8 @@
 - Migrations are in `pm-backend` only.
 
 ### Added
+- Hookline name and landing page.
+- Rate limits on the API and webhooks.
 - Email and devnet SOL actions.
 - Zap detail page, health endpoints, Docker Compose, CI and tests.
 
