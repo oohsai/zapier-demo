@@ -54,6 +54,7 @@ services:
       <<: *database
       JWT_PASSWORD: ${JWT_PASSWORD:?Set JWT_PASSWORD in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       migrate:
@@ -62,7 +63,9 @@ services:
   hooks:
     <<: *service
     build: ./hooks
-    environment: *database
+    environment:
+      <<: *database
+      TRUST_PROXY: ${TRUST_PROXY:-0}
     ports: ["127.0.0.1:3002:3002"]
     depends_on:
       migrate:

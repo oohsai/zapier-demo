@@ -1,11 +1,14 @@
 import express, { NextFunction, Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { rateLimit } from "express-rate-limit";
 
 const PORT = Number(process.env.PORT) || 3002;
 const client = new PrismaClient();
 
 const app = express();
 app.disable("x-powered-by");
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
+app.use("/hooks", rateLimit({ windowMs: 60_000, limit: 60 }));
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
