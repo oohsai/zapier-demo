@@ -1,22 +1,24 @@
 "use client"
-import { BACKEND_URL } from "@/app/config";
 import { Appbar } from "@/components/buttons/Appbar";
 import { PrimaryButton } from "@/components/buttons/PrimaryButton";
 import { Input } from "@/components/Input";
 import { ZapCell } from "@/components/ZapCell";
-import axios from "axios";
+import { api, errorMessage } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+type Item = { id: string; name: string; image: string | null };
+type Metadata = Record<string, string>;
+
 function useAvailableActionsAndTriggers() {
-    const [availableActions, setAvailableActions] = useState([]);
-    const [availableTriggers, setAvailableTriggers] = useState([]);
+    const [availableActions, setAvailableActions] = useState<Item[]>([]);
+    const [availableTriggers, setAvailableTriggers] = useState<Item[]>([]);
 
     useEffect(() => {
-        axios.get(`${BACKEND_URL}/api/v1/trigger/available`)
+        api.get("/trigger/available")
             .then(x => setAvailableTriggers(x.data.availableTriggers))
 
-        axios.get(`${BACKEND_URL}/api/v1/action/available`)
+        api.get("/action/available")
             .then(x => setAvailableActions(x.data.availableActions))
     }, [])
 
@@ -26,7 +28,7 @@ function useAvailableActionsAndTriggers() {
     }
 }
 
-export default function() {
+export default function CreateZap() {
     const router = useRouter();
     const { availableActions, availableTriggers } = useAvailableActionsAndTriggers();
     const [selectedTrigger, setSelectedTrigger] = useState<{
@@ -38,33 +40,33 @@ export default function() {
         index: number;
         availableActionId: string;
         availableActionName: string;
-        metadata: any;
+        metadata: Metadata;
     }[]>([]);
     const [selectedModalIndex, setSelectedModalIndex] = useState<null | number>(null);
+    const [error, setError] = useState("");
 
     return <div>
-        <Appbar type="home" />
+        <Appbar type="logout" />
+        {error && <div role="alert" className="bg-slate-200 text-center text-red-700 pt-2">{error}</div>}
         <div className="flex justify-end bg-slate-200 p-4">
             <PrimaryButton onClick={async () => {
-                if (!selectedTrigger?.id) {
+                if (!selectedTrigger?.id || !selectedActions.length || selectedActions.some(a => !a.availableActionId)) {
+                    setError("Select a trigger and at least one action. Complete each action.");
                     return;
                 }
 
-                const response = await axios.post(`${BACKEND_URL}/api/v1/zap`, {
-                    "availableTriggerId": selectedTrigger.id,
-                    "triggerMetadata": {},
-                    "actions": selectedActions.map(a => ({
-                        availableActionId: a.availableActionId,
-                        actionMetadata: a.metadata
-                    }))
-                }, {
-                    headers: {
-                        Authorization: localStorage.getItem("token")
-                    }
-                })
-                
-                router.push("/dashboard");
-
+                try {
+                    await api.post("/zap", {
+                        availableTriggerId: selectedTrigger.id,
+                        actions: selectedActions.map(a => ({
+                            availableActionId: a.availableActionId,
+                            actionMetadata: a.metadata
+                        }))
+                    });
+                    router.push("/dashboard");
+                } catch (e) {
+                    setError(errorMessage(e));
+                }
             }}>Publish</PrimaryButton>
         </div>
         <div className="w-full min-h-screen bg-slate-200 flex flex-col justify-center">
@@ -74,7 +76,7 @@ export default function() {
                 }} name={selectedTrigger?.name ? selectedTrigger.name : "Trigger"} index={1} />
             </div>
             <div className="w-full pt-2 pb-2">
-                {selectedActions.map((action, index) => <div className="pt-2 flex justify-center"> <ZapCell onClick={() => {
+                {selectedActions.map((action) => <div key={action.index} className="pt-2 flex justify-center"> <ZapCell onClick={() => {
                     setSelectedModalIndex(action.index);
                 }} name={action.availableActionName ? action.availableActionName : "Action"} index={action.index} /> </div>)}
             </div>
@@ -93,7 +95,7 @@ export default function() {
                 </div>
             </div>
         </div>
-        {selectedModalIndex && <Modal availableItems={selectedModalIndex === 1 ? availableTriggers : availableActions} onSelect={(props: null | { name: string; id: string; metadata: any; }) => {
+        {selectedModalIndex && <Modal availableItems={selectedModalIndex === 1 ? availableTriggers : availableActions} onSelect={(props: null | { name: string; id: string; metadata: Metadata; }) => {
             if (props === null) {
                 setSelectedModalIndex(null);
                 return;
@@ -105,7 +107,7 @@ export default function() {
                 })
             } else {
                 setSelectedActions(a => {
-                    let newActions = [...a];
+                    const newActions = [...a];
                     newActions[selectedModalIndex - 2] = {
                         index: selectedModalIndex,
                         availableActionId: props.id,
@@ -120,7 +122,7 @@ export default function() {
     </div>
 }
 
-function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (props: null | { name: string; id: string; metadata: any; }) => void, availableItems: {id: string, name: string, image: string;}[] }) {
+function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (props: null | { name: string; id: string; metadata: Metadata; }) => void, availableItems: Item[] }) {
     const [step, setStep] = useState(0);
     const [selectedAction, setSelectedAction] = useState<{
         id: string;
@@ -139,7 +141,7 @@ function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (
                         onSelect(null);
                     }} type="button" className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="default-modal">
                         <svg className="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                            <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                         </svg>
                         <span className="sr-only">Close modal</span>
                     </button>
@@ -160,7 +162,7 @@ function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (
                     }} />}
 
                     {step === 0 && <div>{availableItems.map(({id, name, image}) => {
-                            return <div onClick={() => {
+                            return <div key={id} onClick={() => {
                                 if (isTrigger) {
                                     onSelect({
                                         id,
@@ -175,7 +177,8 @@ function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (
                                     })
                                 }
                             }} className="flex border p-4 cursor-pointer hover:bg-slate-100">
-                                <img src={image} width={30} className="rounded-full" /> <div className="flex flex-col justify-center"> {name} </div>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                {image && <img src={image} alt="" width={30} className="rounded-full" />} <div className="flex flex-col justify-center"> {name} </div>
                             </div>
                         })}</div>}                    
                 </div>
@@ -186,7 +189,7 @@ function Modal({ index, onSelect, availableItems }: { index: number, onSelect: (
 }
 
 function EmailSelector({setMetadata}: {
-    setMetadata: (params: any) => void;
+    setMetadata: (params: Metadata) => void;
 }) {
     const [email, setEmail] = useState("");
     const [body, setBody] = useState("");
@@ -206,14 +209,14 @@ function EmailSelector({setMetadata}: {
 }
 
 function SolanaSelector({setMetadata}: {
-    setMetadata: (params: any) => void;
+    setMetadata: (params: Metadata) => void;
 }) {
     const [amount, setAmount] = useState("");
     const [address, setAddress] = useState("");    
 
     return <div>
         <Input label={"To"} type={"text"} placeholder="To" onChange={(e) => setAddress(e.target.value)}></Input>
-        <Input label={"Amount"} type={"text"} placeholder="To" onChange={(e) => setAmount(e.target.value)}></Input>
+        <Input label={"Amount"} type={"text"} placeholder="SOL (devnet)" onChange={(e) => setAmount(e.target.value)}></Input>
         <div className="pt-4">
         <PrimaryButton onClick={() => {
             setMetadata({

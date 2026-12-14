@@ -2,8 +2,6 @@
 import Image from 'next/image'
 import { PrimaryButton } from './buttons/PrimaryButton'
 import { useRouter } from 'next/navigation';
-import { LinkButton } from './buttons/LinkButtons';
-import { GoogleButton } from './buttons/GoogleButton';
 
 export const Hero = () => {
     const router = useRouter();
@@ -20,7 +18,6 @@ export const Hero = () => {
                     <PrimaryButton onClick={() => {
                         router.push("/signup");
                     }}>Start free with email</PrimaryButton>
-                    <GoogleButton onClick={() => {}} >Start free with Google</GoogleButton>
                 </div>
             </div>
         </div>

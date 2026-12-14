@@ -14,9 +14,6 @@ export const Appbar = ({type}: {type: "signup" | "signin" | "home" | "logout"}) 
             {type === "home" ? (
                 <div className="flex">
                 <div className="pr-4">
-                <LinkButton onClick={() => {}}>Contact Sales</LinkButton>
-            </div>
-            <div className="pr-4">
                 <LinkButton onClick={() => {
                     router.push("/login")
                 }}>Login</LinkButton>

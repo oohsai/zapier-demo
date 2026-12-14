@@ -1,6 +1,6 @@
 import { ReactNode } from "react"
 
-export const TButton = ({ children, onClick, size = "small" }: {
+export const TButton = ({ children, onClick }: {
     children: ReactNode,
     onClick: () => void,
     size?: "big" | "small"
