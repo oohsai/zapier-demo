@@ -1,9 +1,13 @@
 {
   "name": "pm-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
-    "dev": "tsc -b && node dist/index.js"
+    "build": "prisma generate && tsc -b",
+    "start": "node dist/index.js",
+    "dev": "tsc -b && node dist/index.js",
+    "test": "tsc -b && node --test dist/password.test.js",
+    "migrate": "prisma migrate deploy"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +24,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17"
-  }
+    "@types/cors": "^2.8.17",
+    "@types/node": "^24.19.5",
+    "typescript": "~5.9"
+  },
+  "private": true
 }
