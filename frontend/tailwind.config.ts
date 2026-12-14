@@ -14,7 +14,7 @@ const config: Config = {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			amber: {
-  				'700': '#ff4f00'
+  				'700': '#4f46e5'
   			},
   			card: {
   				DEFAULT: 'hsl(var(--card))',

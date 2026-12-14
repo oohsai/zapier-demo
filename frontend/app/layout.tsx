@@ -8,7 +8,7 @@ const openSans = Inter({
 })
 
 export const metadata: Metadata = {
-  title: "Zap automation",
+  title: "Hookline",
   description: "Automate actions from webhooks",
 };
 

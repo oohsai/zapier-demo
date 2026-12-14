@@ -15,15 +15,15 @@ export default function Signup() {
 
     return <div>
         <Appbar type="signup" />
-        <div className="grid grid-cols-2 p-4 items-center">
+        <div className="grid md:grid-cols-2 gap-8 p-8 items-center max-w-screen-lg mx-auto">
             <div>
                 <div className="font-bold text-[3vh]">
-                Join millions worldwide who automate their work using Zapier.
+                Build your first automation with Hookline.
                 </div>
                 <div className=" pt-6 space-y-5">
-                    <div className="flex items-center gap-2"><Check />Easy setup, no coding required<br></br></div>
-                    <div className="flex items-center gap-2"><Check />Free forever for core features <br></br></div>
-                    <div className="flex items-center gap-2"><Check />14-day trial of premium features & apps <br></br></div>
+                    <div className="flex items-center gap-2"><Check />Start a run with one HTTP request</div>
+                    <div className="flex items-center gap-2"><Check />Send email with values from the request</div>
+                    <div className="flex items-center gap-2"><Check />Send test SOL on devnet</div>
                 </div>
             </div>
             <div>

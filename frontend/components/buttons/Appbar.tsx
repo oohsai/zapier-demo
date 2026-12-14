@@ -8,7 +8,7 @@ export const Appbar = ({type}: {type: "signup" | "signin" | "home" | "logout"}) 
     const router = useRouter();
     return <div className="flex border-b justify-between p-4">
         <div className="flex flex-col justify-center text-2xl font-extrabold">
-            _Zapier
+            _Hookline
         </div>
         <div className="flex">
             {type === "home" ? (

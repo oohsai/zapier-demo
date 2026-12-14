@@ -13,13 +13,13 @@ export default function Login() {
     const [error, setError] = useState("");
     return <div>
         <Appbar type="signin" />
-        <div className="grid grid-cols-2 p-4 items-center">
+        <div className="grid md:grid-cols-2 gap-8 p-8 items-center max-w-screen-lg mx-auto">
             <div>
                 <div className="font-bold text-[3vh]">
                 Automate across your teams
                 </div>
                 <div className=" pt-6">
-                    <div>Zapier Enterprise empowers everyone in your business to securely automate their work in minutes, not months—no coding required.</div>
+                    <div>Connect a webhook to a list of actions, and let each request run them in order.</div>
                 </div>
             </div>
             <div>

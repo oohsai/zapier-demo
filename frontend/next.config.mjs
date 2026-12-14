@@ -2,9 +2,6 @@
 const nextConfig = {
     output: "standalone",
     poweredByHeader: false,
-    images: {
-        remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
-    },
     async headers() {
         return [{
             source: "/(.*)",
